@@ -88,11 +88,11 @@ func Passwords(profile model.Profile, key *nss.Key4) ([]model.Credential, []stri
 			cred.Note = "form action: " + login.FormSubmitURL
 		}
 		if login.TimeCreated > 0 {
-			t := time.UnixMilli(login.TimeCreated).UTC()
+			t := model.SafeTime(time.UnixMilli(login.TimeCreated).UTC())
 			cred.Created = &t
 		}
 		if login.TimeLastUsed > 0 {
-			t := time.UnixMilli(login.TimeLastUsed).UTC()
+			t := model.SafeTime(time.UnixMilli(login.TimeLastUsed).UTC())
 			cred.LastUsed = &t
 		}
 
@@ -220,11 +220,11 @@ func passwordsFromDB(profile model.Profile, key *nss.Key4, path string) ([]model
 			}
 		}
 		if row.timeCreated > 0 {
-			t := time.UnixMilli(row.timeCreated).UTC()
+			t := model.SafeTime(time.UnixMilli(row.timeCreated).UTC())
 			cred.Created = &t
 		}
 		if row.timeLastUsed > 0 {
-			t := time.UnixMilli(row.timeLastUsed).UTC()
+			t := model.SafeTime(time.UnixMilli(row.timeLastUsed).UTC())
 			cred.LastUsed = &t
 		}
 
@@ -397,7 +397,7 @@ func History(profile model.Profile, since time.Time, limit int) ([]model.History
 			VisitCount: visits.Int64,
 		}
 		if last.Int64 > 0 {
-			entry.LastVisit = time.UnixMicro(last.Int64).UTC()
+			entry.LastVisit = model.SafeTime(time.UnixMicro(last.Int64).UTC())
 		}
 		out = append(out, entry)
 		if limit > 0 && len(out) >= limit {
@@ -447,7 +447,7 @@ func Cookies(profile model.Profile) ([]model.Cookie, []string) {
 			HTTPOnly: httpOnly.Int64 != 0,
 		}
 		if expiry.Int64 > 0 {
-			cookie.Expires = time.Unix(expiry.Int64, 0).UTC()
+			cookie.Expires = model.SafeTime(time.Unix(expiry.Int64, 0).UTC())
 		}
 		out = append(out, cookie)
 	}
@@ -538,7 +538,7 @@ func Bookmarks(profile model.Profile) ([]model.Bookmark, []string) {
 			URL:     r.url,
 		}
 		if r.dateAdded > 0 {
-			bookmark.Added = time.UnixMicro(r.dateAdded).UTC()
+			bookmark.Added = model.SafeTime(time.UnixMicro(r.dateAdded).UTC())
 		}
 		out = append(out, bookmark)
 	}

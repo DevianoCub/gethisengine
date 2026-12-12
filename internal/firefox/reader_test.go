@@ -244,6 +244,31 @@ func TestPasswordsFromLoginsDB(t *testing.T) {
 	}
 }
 
+func TestCookieSentinelExpiry(t *testing.T) {
+	dir := t.TempDir()
+	cookies := createDB(t, filepath.Join(dir, "cookies.sqlite"), `
+		CREATE TABLE moz_cookies (host TEXT, name TEXT, path TEXT, expiry INTEGER, isSecure INTEGER, isHttpOnly INTEGER, value TEXT);
+	`)
+	if _, err := cookies.Exec(`INSERT INTO moz_cookies VALUES ('example.com','sid','/',?,1,1,'abc')`,
+		int64(1<<63-1)); err != nil {
+		t.Fatal(err)
+	}
+	profile := model.Profile{
+		Family: model.FamilyFirefox, BrowserKey: "firefox", Browser: "Firefox",
+		Name: "default", Path: dir,
+	}
+	list, warnings := Cookies(profile)
+	if len(warnings) != 0 || len(list) != 1 {
+		t.Fatalf("cookies=%d warnings=%v", len(list), warnings)
+	}
+	if !list[0].Expires.IsZero() {
+		t.Fatalf("sentinel expiry should become zero, got %v", list[0].Expires)
+	}
+	if _, err := json.Marshal(list); err != nil {
+		t.Fatalf("cookie JSON: %v", err)
+	}
+}
+
 func TestHistoryCookiesAndBookmarks(t *testing.T) {
 	dir := t.TempDir()
 	nowMicros := time.Now().UnixMicro()

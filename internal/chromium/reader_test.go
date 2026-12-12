@@ -159,6 +159,41 @@ func TestCookiesWithDomainHash(t *testing.T) {
 	}
 }
 
+func TestBookmarkSentinelDateAdded(t *testing.T) {
+	dir := t.TempDir()
+	profile := model.Profile{
+		Family: model.FamilyChromium, BrowserKey: "chrome", Browser: "Chrome",
+		Name: "Default", Path: dir,
+	}
+	bookmarks := map[string]any{
+		"roots": map[string]any{
+			"bookmark_bar": map[string]any{
+				"type": "folder", "name": "Bookmarks",
+				"children": []any{
+					map[string]any{"type": "url", "name": "Sentinel", "url": "https://example.com", "date_added": int64(1<<63 - 1)},
+				},
+			},
+		},
+	}
+	data, err := json.Marshal(bookmarks)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "Bookmarks"), data, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	found, warnings := Bookmarks(profile)
+	if len(warnings) != 0 || len(found) != 1 {
+		t.Fatalf("bookmarks=%d warnings=%v", len(found), warnings)
+	}
+	if !found[0].Added.IsZero() {
+		t.Fatalf("sentinel date should become zero, got %v", found[0].Added)
+	}
+	if _, err := json.Marshal(found); err != nil {
+		t.Fatalf("bookmark JSON: %v", err)
+	}
+}
+
 func TestBookmarksAndAutofill(t *testing.T) {
 	dir := t.TempDir()
 	profile := model.Profile{

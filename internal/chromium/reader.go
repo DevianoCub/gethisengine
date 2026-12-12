@@ -31,7 +31,10 @@ func chromeTime(micros int64) time.Time {
 	if micros <= 0 {
 		return time.Time{}
 	}
-	return time.Unix(0, (micros-chromeEpochOffsetMicros)*1000).UTC()
+	unixMicros := micros - chromeEpochOffsetMicros
+	// Split the conversion so a corrupt/sentinel value cannot overflow int64
+	// and wrap around; SafeTime then rejects years outside JSON's range.
+	return model.SafeTime(time.Unix(unixMicros/1_000_000, (unixMicros%1_000_000)*1000).UTC())
 }
 
 func artifact(profile model.Profile, key, fallback string) string {
